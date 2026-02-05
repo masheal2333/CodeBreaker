@@ -2,58 +2,61 @@ import SwiftUI
 
 struct MatchMarkers: View {
     let matches: [Match]
+    let pegCount: Int
+    private enum Layout {
+        static let dotSize: CGFloat = 11
+        static let dotSpacing: CGFloat = 4
+    }
+    static var columnWidth: CGFloat { Layout.dotSize * 2 + Layout.dotSpacing }
 
     var body: some View {
-        VStack(spacing: 4) {
+        VStack(spacing: Layout.dotSpacing) {
             ForEach(rows.indices, id: \.self) { rowIndex in
-                HStack(spacing: 4) {
+                HStack(spacing: Layout.dotSpacing) {
                     ForEach(rows[rowIndex].indices, id: \.self) { columnIndex in
                         let match = rows[rowIndex][columnIndex]
-                        Circle()
-                            .fill(fillColor(for: match))
-                            .overlay(Circle().stroke(.black, lineWidth: 1.5))
-                            .frame(width: 14, height: 14)
+                        switch match {
+                        case .exact:
+                            Circle()
+                                .fill(Color.black)
+                                .frame(width: Layout.dotSize, height: Layout.dotSize)
+                        case .inexact:
+                            Circle()
+                                .fill(Color.white)
+                                .overlay(Circle().stroke(Color.black, lineWidth: 1))
+                                .frame(width: Layout.dotSize, height: Layout.dotSize)
+                        case .nomatch:
+                            Color.clear
+                                .frame(width: Layout.dotSize, height: Layout.dotSize)
+                        }
                     }
                 }
             }
         }
     }
 
+    private var paddedMatches: [Match] {
+        if pegCount <= 0 {
+            return []
+        }
+        if matches.count == pegCount {
+            return matches
+        }
+        if matches.count > pegCount {
+            return Array(matches.prefix(pegCount))
+        }
+        return matches + Array(repeating: .nomatch, count: pegCount - matches.count)
+    }
+
     private var rows: [[Match]] {
-        let padded = matches + Array(repeating: .nomatch, count: matches.count % 2)
-        return stride(from: 0, to: padded.count, by: 2).map {
-            Array(padded[$0..<min($0 + 2, padded.count)])
+        let columns = 2
+        let total = paddedMatches.count
+        let rowCount = Int(ceil(Double(total) / Double(columns)))
+        return (0..<rowCount).map { rowIndex in
+            let start = rowIndex * columns
+            let end = min(start + columns, total)
+            return Array(paddedMatches[start..<end])
         }
     }
 
-    private func fillColor(for match: Match) -> Color {
-        switch match {
-        case .exact: return .black
-        case .inexact: return .white
-        case .nomatch: return .clear
-        }
-    }
-}
-
-struct GuessRow: View {
-    let pegs: [PegColor]
-    let matches: [Match]
-    
-    var body: some View {
-        HStack(spacing: 6) {
-            ForEach(0..<pegs.count, id: \.self) { index in
-                Peg(pegColor: pegs[index])
-            }
-            MatchMarkers(matches: matches)
-        }
-    }
-}
-
-#Preview {
-    VStack(spacing: 6) {
-        GuessRow(pegs: [.red, .green, .green, .yellow], matches: [.inexact, .exact, .exact, .exact])
-        GuessRow(pegs: [.red, .blue, .red, .red], matches: [.inexact, .nomatch, .exact, .exact])
-        GuessRow(pegs: [.red, .yellow, .blue, .green], matches: [.inexact, .inexact, .exact, .exact])
-    }
-    .padding()
 }

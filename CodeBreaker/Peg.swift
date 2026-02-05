@@ -1,24 +1,37 @@
 import SwiftUI
 
-enum PegColor: CaseIterable {
-    case red, green, blue, yellow
-    
-    var color: Color {
-        switch self {
-        case .red: return .red
-        case .green: return .green
-        case .blue: return .blue
-        case .yellow: return .yellow
+struct PegView: View {
+    let peg: Peg
+    private enum Layout {
+        static let size: CGFloat = 44
+        static let emojiFontSize: CGFloat = 36
+    }
+    static let size: CGFloat = Layout.size
+
+    var body: some View {
+        if let color = Self.colorMap[peg] {
+            RoundedRectangle(cornerRadius: 8)
+                .fill(color)
+                .frame(width: Layout.size, height: Layout.size)
+        } else if peg.isEmpty {
+            RoundedRectangle(cornerRadius: 8)
+                .stroke(Color.secondary, lineWidth: 2)
+                .frame(width: Layout.size, height: Layout.size)
+        } else {
+            Text(peg)
+                .lineLimit(1)
+                .minimumScaleFactor(9 / 120)
+                .font(.system(size: Layout.emojiFontSize))
+                .frame(width: Layout.size, height: Layout.size)
         }
     }
-}
 
-struct Peg: View {
-    let pegColor: PegColor
-    
-    var body: some View {
-        RoundedRectangle(cornerRadius: 8)
-            .fill(pegColor.color)
-            .frame(width: 50, height: 50)
-    }
+    static let colorMap: [Peg: Color] = [
+        "red": .red,
+        "green": .green,
+        "blue": .blue,
+        "yellow": .yellow,
+        "orange": .orange,
+        "purple": .purple
+    ]
 }
